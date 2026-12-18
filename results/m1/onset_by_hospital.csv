@@ -1,0 +1,3 @@
+hospital,n_stays,n_positive_stays,stay_prevalence,median_stay_hours,median_onset_hour,n_onset_at_hour_1,n_starts_late,max_first_hour
+A,20336,1790,0.08802124311565697,39.0,29.5,153,7497,304.0
+B,20000,1142,0.0571,38.0,28.5,217,1296,26.0
