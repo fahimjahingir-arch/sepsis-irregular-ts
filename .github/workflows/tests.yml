@@ -1,0 +1,21 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      # The 40,336-file download is not fetched here. Every test builds its own synthetic
+      # records, which is what makes the structural checks - label latching, hour indexing,
+      # feature causality - runnable without the data.
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
