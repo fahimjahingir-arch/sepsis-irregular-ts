@@ -9,6 +9,10 @@ responsible for interpreting it:
 ``splits``       patient-level and hospital-level splits
 ``missingness``  observation frequency and sampling-interval statistics
 ``audit``        label-window and leakage checks that must pass before modelling
+``features``     per-stay feature builders, two of them non-causal on purpose
+``dataset``      the hour-level design matrix, and which variables go into it
+``models``       the baselines and the validation-fold rule for choosing between variants
+``evaluate``     hour-level metrics and patient-clustered bootstrap intervals
 """
 
 __version__ = "0.1.0"
