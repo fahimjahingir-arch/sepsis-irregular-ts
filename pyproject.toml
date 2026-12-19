@@ -23,6 +23,11 @@ dependencies = ["pyyaml", "numpy", "pandas>=2.2", "pyarrow>=16", "scikit-learn>=
 
 [project.optional-dependencies]
 dev = ["pytest"]
+# The sequence models are the only thing that needs torch, and torch is a large wheel, so it
+# is an extra rather than a dependency. sepsis_ts.recurrent raises a message naming this extra
+# if it is imported without it, and the tests that need it skip rather than fail - CI installs
+# [dev] only, so the tabular half of the suite stays fast.
+sequence = ["torch>=2.4"]
 # Only the scripts draw figures.
 analysis = ["matplotlib"]
 

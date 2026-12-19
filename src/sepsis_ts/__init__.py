@@ -13,6 +13,8 @@ responsible for interpreting it:
 ``dataset``      the hour-level design matrix, and which variables go into it
 ``models``       the baselines and the validation-fold rule for choosing between variants
 ``evaluate``     hour-level metrics and patient-clustered bootstrap intervals
+``sequences``    per-stay value/mask/delta tensors for the sequence models
+``recurrent``    GRU-D and its plain-GRU control; needs the optional ``sequence`` extra
 """
 
 __version__ = "0.1.0"

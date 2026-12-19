@@ -1,0 +1,64 @@
+# M3: sequence models for irregular sampling, within each hospital system.
+#
+# The question is narrow: does GRU-D's decay mechanism buy anything over handing a plain GRU
+# the same value/mask/delta channels? The tabular baselines are refitted here, at the
+# hyperparameters M2 selected, so that all four models are scored on identical test rows and
+# the differences can be paired.
+#
+# Needs M1's cached cohort and split files, and reuses M2's cached design matrices.
+
+data:
+  cohort_parquet: ${SEPSIS_CACHE}/cohort.parquet
+  design_dir: ${SEPSIS_CACHE}/designs
+  splits_dir: results/m1/splits
+
+experiment:
+  seed: 0
+  hospitals: [A, B]
+  feature_window: 8
+  # The shared set only. M2 measured the restriction and it was free in hospital A
+  # (-0.0016 AUPRC, interval straddling zero) and an improvement in B (+0.0208 for the
+  # booster, 200 of 200 resamples), so running both sets again would spend an hour
+  # re-measuring a question that has an answer.
+  feature_set: shared
+
+# Repeated from M2 so the shared set is derived by the same rule rather than copied as a list.
+variables:
+  min_hour_fraction: 0.01
+  max_ratio: 3.0
+
+sequence:
+  hidden: 48
+  dropout: 0.1
+  # Batches group stays of similar length; at a median stay of 39 hours and a maximum over
+  # 300, batching at random would spend most of the compute on padding. 128 rather than 64
+  # because GRU-D steps through time in Python - halving the number of batches halves the
+  # interpreter overhead, which is most of its cost next to the fused GRU control.
+  batch_size: 128
+  epochs: 10
+  patience: 3
+  learning_rate: 0.004
+  weight_decay: 0.0001
+  # The headline runs at the split seed. The architecture difference then gets one more
+  # initialisation, in one hospital, purely to say whether it survives a different random
+  # start - a 400-stay trial run gave +0.031 and -0.005 on two seeds, so the question is
+  # real. A full seed sweep would cost three more hours for an error bar on a contrast that
+  # the bootstrap already brackets.
+  stability_seeds: [1]
+  stability_hospitals: [A]
+
+# The tabular comparison. Hyperparameters are re-selected rather than hard-coded, with the
+# same grids M2 used, so this is M2's model rather than an approximation of it.
+models:
+  logreg:
+    alphas: [0.1, 1.0, 10.0]
+    max_iter: 400
+  hist_gb:
+    max_iter: 300
+    learning_rate: 0.1
+    max_leaf_nodes: 31
+    stride: 10
+
+bootstrap:
+  n_boot: 200
+  seed: 7
