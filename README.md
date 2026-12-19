@@ -108,6 +108,57 @@ Full numbers in [`results/m2/m2_summary.json`](results/m2/m2_summary.json); figu
 [`results/m2/figures`](results/m2/figures). One run, 55 minutes on 14 CPU cores, of which
 about 45 minutes is building the four design matrices.
 
+## What M3 measured
+
+Sequence models for the irregular sampling: GRU-D (Che et al. 2018), which decays a stale
+value back towards the training mean and decays the hidden state between observations, against
+a plain GRU given the identical value/mask/delta channels. Shared variable set, same split
+seed, same test rows as M2, all four models scored together.
+
+| hospital A | AUPRC | lift | AUROC | hospital B | AUPRC | lift | AUROC |
+|---|---|---|---|---|---|---|---|
+| `logreg_locf` | 0.1004 | 4.60x | 0.791 | `logreg_locf` | 0.0918 | 6.49x | 0.797 |
+| `hist_gb` | 0.0979 | 4.49x | 0.802 | `hist_gb` | 0.0828 | 5.85x | 0.812 |
+| `gru` | 0.0530 | 2.43x | 0.717 | `gru` | 0.0308 | 2.18x | 0.692 |
+| `gru_d` | 0.0489 | 2.24x | 0.703 | `gru_d` | 0.0366 | 2.59x | 0.712 |
+
+**Both sequence models lose to both tabular baselines, by about half the AUPRC, in both
+hospitals.** Every one of the four paired contrasts against a tabular model is negative in
+200 of 200 patient-clustered resamples: `gru_d - hist_gb` is -0.049 in A and -0.046 in B.
+This is the least flattering result the milestone could have produced and it is the headline.
+
+**The decay mechanism does not reliably earn its place.** `gru_d - gru`, same inputs, same
+stays, paired bootstrap:
+
+| | difference | 95% interval | resamples favouring GRU-D |
+|---|---|---|---|
+| A, split seed 0 | -0.0041 | -0.0168 to +0.0035 | 16% |
+| A, second initialisation | -0.0128 | - | - |
+| B, split seed 0 | **+0.0058** | **+0.0020 to +0.0101** | **100%** |
+
+The sign flips between hospitals, and the within-hospital effect in B (+0.006) is an eighth of
+the gap to the tabular models (-0.046). A result reported from hospital B alone would read as
+"GRU-D beats the GRU in 200 of 200 resamples", which is true and misleading.
+
+![Each contrast on identical test rows](results/m3/figures/paired_differences.png)
+
+**What this does not show.** The budget binds: in hospital A both networks' best epoch was
+their *last* (10 of 10) and validation AUPRC was still climbing, so this is a comparison at a
+fixed 10-epoch, 48-unit budget rather than a statement about what GRU-D can do here. The
+tabular models also arrive with engineered trailing-window features - 8-hour rolling means and
+deltas, per-variable observation counts - that the networks have to learn from raw channels.
+Both are recorded as open; neither is a reason to soften the measured numbers.
+
+One asymmetry *was* fixed rather than caveated. The first version fed the networks only the
+per-variable channels while the tabular design carried `iculos`, so the baselines knew how
+long the patient had been in the unit and the networks did not. The hour index is now an input
+to both, as `log1p(ICULOS)`; it is position from the *start* of the stay, which M1's
+truncation leak does not touch.
+
+Full numbers in [`results/m3/m3_summary.json`](results/m3/m3_summary.json). One run, 25.5
+minutes on CPU; GRU-D costs 311 s per fit against 112 s for the fused GRU, because its decay
+has to step through time in Python.
+
 ## Data
 
 PhysioNet/Computing in Cardiology Challenge 2019, training sets A and B: two independent
@@ -149,11 +200,18 @@ src/sepsis_ts/
   dataset.py      the hour-level design matrix and the variable-availability rule
   models.py       the three baselines and the validation-fold selection rule
   evaluate.py     hour-level metrics, patient-clustered bootstrap intervals
-scripts/          00 download, 01 the M1 run, 02 figures, 03 the M2 run, 04 figures
-configs/          m1.yaml, m2.yaml - paths via ${SEPSIS_RAW} / ${SEPSIS_CACHE}
+  sequences.py    per-stay value/mask/delta tensors and their normaliser
+  recurrent.py    GRU-D and the plain-GRU control (needs the 'sequence' extra)
+scripts/          00 download, then 01/02 M1, 03/04 M2, 05/06 M3 (run, figures)
+configs/          m1.yaml, m2.yaml, m3.yaml - paths via ${SEPSIS_RAW} / ${SEPSIS_CACHE}
 results/m1/       every M1 number quoted here
 results/m2/       every M2 number quoted here
+results/m3/       every M3 number quoted here
 ```
+
+PyTorch is an optional extra, not a dependency: it is a large wheel and only the two sequence
+models need it. `pip install -e ".[dev]"` runs everything else, and the tests that need torch
+skip rather than fail.
 
 ## Reproducing
 
@@ -172,6 +230,9 @@ python scripts/01_run_m1.py
 python scripts/02_m1_figures.py
 python scripts/03_run_m2.py     # about an hour on CPU
 python scripts/04_m2_figures.py
+pip install -e ".[sequence]"    # PyTorch, for the sequence models only
+python scripts/05_run_m3.py     # about 25 minutes on CPU
+python scripts/06_m3_figures.py
 pytest -q
 ```
 
@@ -187,6 +248,9 @@ python scripts\01_run_m1.py
 python scripts\02_m1_figures.py
 python scripts\03_run_m2.py     # about an hour on CPU
 python scripts\04_m2_figures.py
+pip install -e ".[sequence]"    # PyTorch, for the sequence models only
+python scripts\05_run_m3.py     # about 25 minutes on CPU
+python scripts\06_m3_figures.py
 pytest -q
 ```
 
