@@ -1,0 +1,50 @@
+# M2: last-observation-carried-forward baselines, within each hospital system.
+#
+# Paths are addressed through ${SEPSIS_CACHE} so that nothing about this machine's folder
+# layout is committed. M1 must have run first: this reads its cached cohort and its split files.
+
+data:
+  cohort_parquet: ${SEPSIS_CACHE}/cohort.parquet
+  # Design matrices are large and regenerable, so they are cached outside the repository. The
+  # filename carries a digest of the variable list, so changing a feature set cannot silently
+  # reuse the previous one's matrix.
+  design_dir: ${SEPSIS_CACHE}/designs
+  splits_dir: results/m1/splits
+
+experiment:
+  # One seed for the headline. The split seeds exist, and M4 will spend them on the transfer
+  # measurement where the variance actually matters; repeating a within-hospital baseline five
+  # times here would cost an hour to produce an error bar on a number nothing hangs on.
+  seed: 0
+  hospitals: [A, B]
+  # Trailing-window length for the rolling vital summaries, in hours. Matches M1's audit window.
+  feature_window: 8
+
+# The variable-availability rule. M1 left open what to do about variables one system never
+# records; this is the rule, and both feature sets are run so that the cost of applying it is
+# measured rather than asserted.
+variables:
+  # A variable has to clear this fraction of stay-hours in BOTH systems...
+  min_hour_fraction: 0.01
+  # ...and the two systems' rates have to be within this factor of each other.
+  max_ratio: 3.0
+
+models:
+  logreg:
+    # Deliberately coarse. The regularisation path on 700k rows and ~120 standardised features
+    # is flat between neighbouring powers of ten, and a finer grid would buy decimal places on
+    # the validation fold rather than anything on the test fold.
+    # scikit-learn's current parameterisation: alpha is 1/C, larger means more regularised.
+    alphas: [0.1, 1.0, 10.0]
+    max_iter: 400
+  hist_gb:
+    max_iter: 300
+    learning_rate: 0.1
+    max_leaf_nodes: 31
+    # Iteration counts are scored every `stride` steps on the validation fold.
+    stride: 10
+
+bootstrap:
+  # Patients, not rows: one stay contributes up to a few hundred correlated hours.
+  n_boot: 200
+  seed: 7

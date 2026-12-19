@@ -1,0 +1,7 @@
+hospital,model,metric,contrast,mean,lo,hi,fraction_positive,n_boot,n_skipped
+A,prevalence,auprc,all - shared,0.0,0.0,0.0,0.0,200,0
+A,logreg_locf,auprc,all - shared,-0.0015630954477467863,-0.013789646116250755,0.007801422937649846,0.415,200,0
+A,hist_gb,auprc,all - shared,0.0038601339021301128,-0.006871133857031781,0.014034400681959599,0.725,200,0
+B,prevalence,auprc,all - shared,0.0,0.0,0.0,0.0,200,0
+B,logreg_locf,auprc,all - shared,0.00043258348944213667,-0.014563307224056195,0.01615453631766178,0.525,200,0
+B,hist_gb,auprc,all - shared,-0.02076894200174354,-0.03799654588517891,-0.005106462657882257,0.0,200,0

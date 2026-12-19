@@ -49,6 +49,65 @@ Full numbers in [`results/m1/m1_summary.json`](results/m1/m1_summary.json); figu
 
 ![Where the label window starts, and how long a septic stay keeps being recorded](results/m1/figures/onset_and_truncation.png)
 
+## What M2 measured
+
+Hour-level baselines inside each hospital system, on held-out patients: a prevalence model, a
+LOCF logistic regression with explicit missingness indicators, and histogram gradient boosting
+consuming `NaN` directly. Split seed 0, 70/15/15 by patient, hyperparameters chosen on the
+validation fold only.
+
+AUPRC is reported against its floor, because the floor differs between the systems (2.18% of
+test hours positive in A, 1.41% in B) and a raw AUPRC comparison across them is meaningless.
+
+| | A, all | A, shared | B, all | B, shared |
+|---|---|---|---|---|
+| prevalence floor | 0.0218 | 0.0218 | 0.0141 | 0.0141 |
+| `logreg_locf` AUPRC (lift) | 0.0988 (4.5x) | 0.1004 (4.6x) | 0.0936 (6.6x) | 0.0918 (6.5x) |
+| `hist_gb` AUPRC (lift) | 0.1012 (4.6x) | 0.0979 (4.5x) | 0.0621 (4.4x) | 0.0828 (5.9x) |
+| `logreg_locf` AUROC | 0.793 | 0.791 | 0.804 | 0.797 |
+| `hist_gb` AUROC | 0.824 | 0.802 | 0.806 | 0.812 |
+
+**M1's open question has a measured answer: dropping the variables the two systems record
+differently costs nothing.** The rule - observed in at least 1% of stay-hours in *both*
+systems and within a factor of 3 of each other - removes 11 of 34 variables, among them
+`EtCO2` (absent from A entirely), `BaseExcess` (45x), `HCO3` (43x) and `pH` (5.2x). Scored on
+identical test rows with a patient-clustered paired bootstrap (200 resamples):
+
+| | AUPRC, all minus shared | 95% interval |
+|---|---|---|
+| A, `logreg_locf` | -0.0016 | -0.0138 to +0.0078 |
+| A, `hist_gb` | +0.0039 | -0.0069 to +0.0140 |
+| B, `logreg_locf` | +0.0004 | -0.0146 to +0.0162 |
+| B, `hist_gb` | **-0.0208** | **-0.0380 to -0.0051** |
+
+Three of the four intervals straddle zero. The fourth goes the other way: in hospital B the
+tree model is **better** without the unevenly recorded variables, in 200 of 200 resamples.
+Those variables are nearly empty in B, so what the model gains from them there is splits on
+columns that are almost always missing. Restricting to the shared set is therefore not a
+concession made for the sake of the transfer experiment - it is free in A and an improvement
+in B.
+
+![AUPRC against the prevalence floor](results/m2/figures/auprc_lift.png)
+
+Two things this milestone does *not* claim.
+
+**The tree model is the better ranker and the worse probability.** `hist_gb` has the higher
+AUROC in three of four cells, and in B on all variables its Brier score is 0.0170 against the
+prevalence model's 0.0139 - worse than predicting the base rate at every hour. Calibration is
+M4's subject; it is flagged here because the AUPRC table alone would hide it.
+
+**Both hyperparameter searches are uninformative, in opposite ways.** The logistic
+regression's validation AUPRC moves by less than 0.001 across two orders of magnitude of
+`alpha`, so which value wins is noise. Gradient boosting peaks at 10 or 20 trees out of 300
+and then falls steadily - validation AUPRC 0.104 at 10 trees against 0.079 at 300 in B - and
+10 is the smallest count the stride of 10 ever scores, so the real optimum may lie below the
+grid. That the model overfits within a few dozen trees on half a million rows is a property of
+the hour-level task worth taking into M3, not a tuning detail.
+
+Full numbers in [`results/m2/m2_summary.json`](results/m2/m2_summary.json); figures in
+[`results/m2/figures`](results/m2/figures). One run, 55 minutes on 14 CPU cores, of which
+about 45 minutes is building the four design matrices.
+
 ## Data
 
 PhysioNet/Computing in Cardiology Challenge 2019, training sets A and B: two independent
@@ -87,9 +146,13 @@ src/sepsis_ts/
   missingness.py  observation rates and sampling intervals
   audit.py        label-window, hospital-signature and causality audits
   features.py     the causal baseline builder, plus two leaky ones kept on purpose
-scripts/          00 download, 01 the M1 run, 02 figures
-configs/m1.yaml   paths via ${SEPSIS_RAW} / ${SEPSIS_CACHE}, seeds, audit sampling
-results/m1/       every number quoted here
+  dataset.py      the hour-level design matrix and the variable-availability rule
+  models.py       the three baselines and the validation-fold selection rule
+  evaluate.py     hour-level metrics, patient-clustered bootstrap intervals
+scripts/          00 download, 01 the M1 run, 02 figures, 03 the M2 run, 04 figures
+configs/          m1.yaml, m2.yaml - paths via ${SEPSIS_RAW} / ${SEPSIS_CACHE}
+results/m1/       every M1 number quoted here
+results/m2/       every M2 number quoted here
 ```
 
 ## Reproducing
@@ -107,6 +170,8 @@ export SEPSIS_CACHE="$HOME/data/sepsis-cinc2019/cache"
 python scripts/00_download.py --dest "$SEPSIS_RAW"
 python scripts/01_run_m1.py
 python scripts/02_m1_figures.py
+python scripts/03_run_m2.py     # about an hour on CPU
+python scripts/04_m2_figures.py
 pytest -q
 ```
 
@@ -120,6 +185,8 @@ $env:SEPSIS_CACHE = "$env:LOCALAPPDATA\sepsis-cinc2019\cache"
 python scripts\00_download.py --dest $env:SEPSIS_RAW
 python scripts\01_run_m1.py
 python scripts\02_m1_figures.py
+python scripts\03_run_m2.py     # about an hour on CPU
+python scripts\04_m2_figures.py
 pytest -q
 ```
 
