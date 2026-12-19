@@ -14,7 +14,12 @@ requires-python = ">=3.10"
 # pandas and numpy are real dependencies: the cohort builder, the audit and the split code all
 # operate on the record table itself, so none of them is importable without pandas. pyarrow is
 # here rather than in an extra because the cached cohort is parquet and the loader reads it back.
-dependencies = ["pyyaml", "numpy", "pandas>=2.2", "pyarrow>=16"]
+# scikit-learn is a real dependency for the same reason: sepsis_ts.models and sepsis_ts.evaluate
+# import it at module level, so without it a fresh install cannot even collect the test suite.
+# The >=1.10 pin is not cosmetic: LogisticRegression's regularisation argument is `alpha`
+# from that version and `C` before it, and the two are reciprocals, so an older install
+# would silently fit the opposite end of the grid.
+dependencies = ["pyyaml", "numpy", "pandas>=2.2", "pyarrow>=16", "scikit-learn>=1.10"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
