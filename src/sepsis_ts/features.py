@@ -38,40 +38,49 @@ def causal_features(
     vitals: Sequence[str] = DEFAULT_VITALS,
     labs: Sequence[str] = DEFAULT_LABS,
     window: int = 8,
+    stay_constant: Sequence[str] = schema.STAY_CONSTANT,
 ) -> pd.DataFrame:
     """Last observed value, staleness, and a trailing window summary. Uses no future hour.
 
     Every operation is either row-local or strictly backward looking: ``ffill``, a trailing
     ``rolling(window, min_periods=1)``, and an expanding count. That is the property
     :func:`sepsis_ts.audit.causality_violations` verifies empirically.
+
+    *stay_constant* is a parameter rather than a constant because one feature set in M2 drops
+    ``Unit1``/``Unit2``: only one of the two hospital systems records them, so they are a
+    hospital identifier wearing a demographic's clothes.
     """
-    out = pd.DataFrame(index=frame.index)
+    # Columns are collected and assembled once at the end. Assigning into a frame column by
+    # column is quadratic in the number of columns, which is invisible on one stay and is
+    # several minutes over 40,000 of them.
     iculos = frame["ICULOS"]
-    out["iculos"] = iculos.to_numpy(dtype="float64")
+    columns: dict[str, np.ndarray] = {"iculos": iculos.to_numpy(dtype="float64")}
 
     for column in list(vitals) + list(labs):
         series = frame[column]
         filled = series.ffill()
-        out[f"{column}_last"] = filled.to_numpy(dtype="float64")
-        out[f"{column}_hours_since"] = _hours_since_observed(series, iculos)
-        out[f"{column}_n_obs"] = series.notna().cumsum().to_numpy(dtype="float64")
+        columns[f"{column}_last"] = filled.to_numpy(dtype="float64")
+        columns[f"{column}_hours_since"] = _hours_since_observed(series, iculos)
+        columns[f"{column}_n_obs"] = series.notna().cumsum().to_numpy(dtype="float64")
 
     for column in vitals:
         filled = frame[column].ffill()
-        out[f"{column}_mean_{window}h"] = (
+        columns[f"{column}_mean_{window}h"] = (
             filled.rolling(window=window, min_periods=1).mean().to_numpy(dtype="float64")
         )
-        out[f"{column}_delta_{window}h"] = (
+        columns[f"{column}_delta_{window}h"] = (
             (filled - filled.shift(window)).to_numpy(dtype="float64")
         )
 
-    for column in schema.STAY_CONSTANT:
+    n_rows = len(frame)
+    for column in stay_constant:
         # Stay-constant by contract and checked by the loader, so taking the first value is
         # not a forward look even though it is the same value at every hour.
         value = frame[column].dropna()
-        out[column.lower()] = float(value.iloc[0]) if len(value) else np.nan
+        scalar = float(value.iloc[0]) if len(value) else np.nan
+        columns[column.lower()] = np.full(n_rows, scalar, dtype="float64")
 
-    return out
+    return pd.DataFrame(columns, index=frame.index)
 
 
 def leaky_stay_zscore_features(
