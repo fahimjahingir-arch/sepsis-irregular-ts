@@ -1,0 +1,4 @@
+builder,n_stays_checked,n_hours_checked,n_violations,n_columns_affected,causal,expected_causal
+causal,20,240,0,0,True,True
+leaky_stay_zscore,20,240,1531,8,False,False
+leaky_backfill,20,240,328,8,False,False

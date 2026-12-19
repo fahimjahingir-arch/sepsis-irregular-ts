@@ -1,0 +1,38 @@
+# M1: cohort, splits, missingness and the leakage audit.
+#
+# Paths are addressed through ${SEPSIS_RAW} and ${SEPSIS_CACHE} so that nothing about this
+# machine's folder layout is committed. Set them before running the scripts; see the README.
+
+data:
+  raw_dir: ${SEPSIS_RAW}
+  cohort_parquet: ${SEPSIS_CACHE}/cohort.parquet
+  source_url: https://physionet.org/content/challenge-2019/1.0.0/
+  citation: >-
+    Reyna MA, Josef CS, Jeter R, et al. Early Prediction of Sepsis From Clinical Data:
+    The PhysioNet/Computing in Cardiology Challenge 2019. Crit Care Med 48, 210-217 (2020).
+    doi:10.1097/CCM.0000000000004145
+  licence: Open Data Commons Open Database License v1.0 (PhysioNet open access)
+  # Advertised by the source's own file listing; the manifest guard fails the run if the
+  # download does not match, which is how a half-finished download gets caught.
+  expected_files:
+    A: 20336
+    B: 20000
+
+splits:
+  seeds: [0, 1, 2, 3, 4]
+  fractions:
+    train: 0.70
+    val: 0.15
+    test: 0.15
+  # Transfer directions measured in both orders: A->B and B->A are not the same experiment,
+  # and reporting only the flattering direction is the easiest way to overclaim here.
+  transfer_directions: [A, B]
+
+audit:
+  # Causality is checked per stay on a sample of hours, because the check is quadratic in
+  # stay length. These numbers are reported with the result so the claim stays honest about
+  # its own coverage.
+  causality_stays: 20
+  causality_hours_per_stay: 12
+  causality_seed: 11
+  feature_window: 8

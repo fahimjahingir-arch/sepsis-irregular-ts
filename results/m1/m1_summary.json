@@ -1,0 +1,111 @@
+{
+  "causality": [
+    {
+      "builder": "causal",
+      "causal": true,
+      "expected_causal": true,
+      "n_columns_affected": 0,
+      "n_hours_checked": 240,
+      "n_stays_checked": 20,
+      "n_violations": 0
+    },
+    {
+      "builder": "leaky_stay_zscore",
+      "causal": false,
+      "expected_causal": false,
+      "n_columns_affected": 8,
+      "n_hours_checked": 240,
+      "n_stays_checked": 20,
+      "n_violations": 1531
+    },
+    {
+      "builder": "leaky_backfill",
+      "causal": false,
+      "expected_causal": false,
+      "n_columns_affected": 8,
+      "n_hours_checked": 240,
+      "n_stays_checked": 20,
+      "n_violations": 328
+    }
+  ],
+  "causality_sampling": {
+    "hours_per_stay": 12,
+    "seed": 11,
+    "stays": 20
+  },
+  "hospital_separating_columns": [
+    "EtCO2"
+  ],
+  "hospitals": [
+    "A",
+    "B"
+  ],
+  "label": {
+    "hour_positive_rate": 0.01798467990800214,
+    "n_hours": 1552210,
+    "n_latch_breaks": 0,
+    "n_missing_label": 0,
+    "n_nonbinary": 0,
+    "n_positive_hours": 27916,
+    "n_stays": 40336
+  },
+  "n_stay_hours": 1552210,
+  "n_stays": 40336,
+  "onset": [
+    {
+      "hospital": "A",
+      "max_first_hour": 304.0,
+      "median_onset_hour": 29.5,
+      "median_stay_hours": 39.0,
+      "n_onset_at_hour_1": 153,
+      "n_positive_stays": 1790,
+      "n_starts_late": 7497,
+      "n_stays": 20336,
+      "stay_prevalence": 0.0880212431
+    },
+    {
+      "hospital": "B",
+      "max_first_hour": 26.0,
+      "median_onset_hour": 28.5,
+      "median_stay_hours": 38.0,
+      "n_onset_at_hour_1": 217,
+      "n_positive_stays": 1142,
+      "n_starts_late": 1296,
+      "n_stays": 20000,
+      "stay_prevalence": 0.0571
+    }
+  ],
+  "record_issue_counts": {
+    "all_features_missing": 2,
+    "iculos_not_from_one": 8793
+  },
+  "runtime_seconds": 568.6,
+  "smoke_run": false,
+  "truncation_top": [
+    {
+      "fraction": 0.6377899045,
+      "hours_after_onset": 9.0,
+      "n_stays": 1870
+    },
+    {
+      "fraction": 0.2711459754,
+      "hours_after_onset": 8.0,
+      "n_stays": 795
+    },
+    {
+      "fraction": 0.0845839018,
+      "hours_after_onset": 7.0,
+      "n_stays": 248
+    },
+    {
+      "fraction": 0.0017053206,
+      "hours_after_onset": 0.0,
+      "n_stays": 5
+    },
+    {
+      "fraction": 0.0017053206,
+      "hours_after_onset": 5.0,
+      "n_stays": 5
+    }
+  ]
+}

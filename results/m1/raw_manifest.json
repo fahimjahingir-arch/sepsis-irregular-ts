@@ -1,0 +1,25 @@
+{
+  "citation": "Reyna MA, Josef CS, Jeter R, et al. Early Prediction of Sepsis From Clinical Data: The PhysioNet/Computing in Cardiology Challenge 2019. Crit Care Med 48, 210-217 (2020). doi:10.1097/CCM.0000000000004145",
+  "hospitals": [
+    {
+      "hospital": "A",
+      "n_files": 20336,
+      "relative_dir": "training_setA",
+      "sha256_of_file_digests": "f299de3139eff4da79a5981fd24d0ba7e070504bd95a82028c95e8d8354a49ab",
+      "total_bytes": 131388704
+    },
+    {
+      "hospital": "B",
+      "n_files": 20000,
+      "relative_dir": "training_setB",
+      "sha256_of_file_digests": "fc1a98710ab06441ac688a32b303b1b2c79af24c799706d33cd07a6c7690f449",
+      "total_bytes": 123668780
+    }
+  ],
+  "licence": "Open Data Commons Open Database License v1.0 (PhysioNet open access)",
+  "manifest_version": 1,
+  "n_files_total": 40336,
+  "root": "${SEPSIS_RAW}",
+  "source_url": "https://physionet.org/content/challenge-2019/1.0.0/",
+  "total_bytes": 255057484
+}
